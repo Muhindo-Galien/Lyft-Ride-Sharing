@@ -16,12 +16,8 @@ func main() {
 
 	// create out router
 	mux := http.NewServeMux()
-
-
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("Hello from API Gateway"))
-	})
+	
+	mux.HandleFunc("POST /trip/preview", handlePreviewTrip)
 	
 	// create a server
 	server := &http.Server{
@@ -30,6 +26,6 @@ func main() {
 	}
 
 	if err:= server.ListenAndServe(); err!= nil{
-		log.Printf("Failed to start the HTTP server with error %v", err)
+		log.Printf("Failed to start the HTTP server with error %v",err)
 	}
 }
