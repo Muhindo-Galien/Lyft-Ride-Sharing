@@ -1,12 +1,17 @@
 package main
 
 import (
-	"net/http"
+	"context"
 	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	h "ride-sharing/services/trip-service/internal/infrastructure/http"
 	"ride-sharing/services/trip-service/internal/infrastructure/repository"
 	"ride-sharing/services/trip-service/internal/service"
 	"ride-sharing/shared/env"
-	h "ride-sharing/services/trip-service/internal/infrastructure/http"
+	"syscall"
+	"time"
 )
 
 func main() {
@@ -27,18 +32,39 @@ func main() {
 
 	// t, err := svc.CreateTrip(ctx, fare)
 
-	httpHandler :=  h.HttpHandler{Service: svc}
+	httpHandler := h.HttpHandler{Service: svc}
 
-	mux.HandleFunc("POST /preview",httpHandler.HandleTripPreview)
+	mux.HandleFunc("POST /preview", httpHandler.HandleTripPreview)
 
 	// create a server
 	server := &http.Server{
-		Addr:httpAddr,
+		Addr:    httpAddr,
 		Handler: mux,
 	}
 
-	if err:= server.ListenAndServe(); err!= nil{
-		log.Printf("Failed to start the HTTP server with error %v",err)
-	}
+	serverErrors := make(chan error, 1)
 
+	go func() {
+		log.Printf("Server listening on %s", server.Addr)
+		serverErrors <- server.ListenAndServe()
+	}()
+
+	shutdown := make(chan os.Signal, 1)
+	signal.Notify(shutdown, os.Interrupt, syscall.SIGTERM)
+
+	select {
+	case err := <-serverErrors:
+		log.Printf("Error starting server: %v", err)
+
+	case sig := <-shutdown:
+		log.Printf("Server is shutting down due to %v signal", sig)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if err := server.Shutdown(ctx); err != nil {
+			log.Printf("Could not stop server gracefully: %v", err)
+			server.Close()
+		}
+	}
 }

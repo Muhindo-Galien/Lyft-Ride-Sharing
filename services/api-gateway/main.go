@@ -17,7 +17,10 @@ func main() {
 	// create out router
 	mux := http.NewServeMux()
 	
-	mux.HandleFunc("POST /trip/preview", handlePreviewTrip)
+	mux.HandleFunc("POST /trip/preview", enableCORS(handleTripPreview))
+	mux.HandleFunc("/ws/drivers", handleDriversWebSocket)
+	mux.HandleFunc("/ws/riders", handleRidersWebSocket)
+
 	
 	// create a server
 	server := &http.Server{
