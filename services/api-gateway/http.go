@@ -8,7 +8,7 @@ import (
 	"ride-sharing/shared/contracts"
 )
 
-func handlePreviewTrip(w http.ResponseWriter, r *http.Request){
+func handleTripPreview(w http.ResponseWriter, r *http.Request) {
 	var reqBody PreviewTripRequest
 	jsonBody, _ := json.Marshal(reqBody)
 	reader := bytes.NewReader(jsonBody)
